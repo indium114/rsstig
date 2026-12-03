@@ -83,6 +83,7 @@ async fn main() -> Result<()> {
     bar.finish();
 
     // MARK: run ui
+    let mut quit_manually = false;
     'top: for feed in feeds {
         for (i, entry) in feed.entries.clone().into_iter().enumerate() {
             let mut read_entries: Vec<String> = persistence::load_persistence();
@@ -97,14 +98,19 @@ async fn main() -> Result<()> {
                     persistence::save_persistence(read_entries);
                     continue;
                 }
-                false => break 'top,
+                false => {
+                    quit_manually = true;
+                    break 'top;
+                },
             }
         }
     }
 
-    println!("All caught up! Press <enter> to exit.");
-    let mut t = String::new();
-    let _ = io::stdin().read_line(&mut t);
+    if !quit_manually {
+        println!("All caught up! Press <enter> to exit.");
+        let mut t = String::new();
+        let _ = io::stdin().read_line(&mut t);
+    }
 
     Ok(())
 }
