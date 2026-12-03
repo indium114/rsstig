@@ -13,8 +13,8 @@ pub async fn get(url: &str) -> String {
     convert_url(url).await.unwrap().to_string()
 }
 
-pub fn get_rss(url: String) -> Result<Vec<Entry>, anyhow::Error> {
-    let feed = reqwest::blocking::get(&url)?.text()?;
+pub async fn get_rss(url: String) -> Result<Vec<Entry>, anyhow::Error> {
+    let feed = reqwest::get(&url).await?.text().await?;
     let result = parser::parse(feed.as_bytes())?
         .entries
         .into_iter()
