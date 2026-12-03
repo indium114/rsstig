@@ -1,8 +1,8 @@
+use ::opml::Outline;
 use color_eyre::eyre::Result;
 use indicatif::{ProgressBar, ProgressState, ProgressStyle};
 use std::{fmt::Write, io, time::Duration};
 use tokio::task::JoinHandle;
-use ::opml::Outline;
 
 mod linkding;
 mod opml;
@@ -23,10 +23,12 @@ async fn fetch(feed: Outline, bar: ProgressBar) -> Result<Feed, anyhow::Error> {
                 "{}",
                 format!("feed {} does not have an xmlUrl", feed.text).to_string()
             )
-        })).await {
+        }))
+        .await
+        {
             Ok(e) => e,
             Err(r) => return Err(r),
-        }
+        },
     };
 
     bar.inc(1);
@@ -62,9 +64,7 @@ async fn main() -> Result<()> {
     let mut handles: Vec<JoinHandle<Result<Feed, anyhow::Error>>> = Vec::new();
     for feed in feed_files {
         let bar2 = bar.clone();
-        let handle = tokio::spawn(async move {
-            fetch(feed, bar2).await
-        });
+        let handle = tokio::spawn(async move { fetch(feed, bar2).await });
         handles.push(handle);
     }
 
@@ -75,7 +75,7 @@ async fn main() -> Result<()> {
             Ok(r) => feeds.push(r.unwrap()),
             Err(_) => {
                 println!("! failed to fetch feed");
-                continue
+                continue;
             }
         }
     }
@@ -101,7 +101,7 @@ async fn main() -> Result<()> {
                 false => {
                     quit_manually = true;
                     break 'top;
-                },
+                }
             }
         }
     }
