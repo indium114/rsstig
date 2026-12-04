@@ -35,8 +35,30 @@ async fn fetch(feed: Outline, bar: ProgressBar) -> Result<Feed, anyhow::Error> {
     Ok(f)
 }
 
-#[tokio::main]
-async fn main() -> Result<()> {
+async fn fetch_feeds(feed_files: Vec<Outline>, bar: ProgressBar) -> Vec<Feed> {
+    let mut handles: Vec<JoinHandle<Result<Feed, anyhow::Error>>> = Vec::new();
+    for feed in feed_files {
+        let bar2 = bar.clone();
+        let handle = tokio::spawn(async move { fetch(feed, bar2).await });
+        handles.push(handle);
+    }
+
+    let mut feeds = Vec::with_capacity(handles.len());
+    for handle in handles {
+        let result = handle.await;
+        match result {
+            Ok(r) => feeds.push(r.unwrap()),
+            Err(_) => {
+                println!("! failed to fetch feed");
+                continue;
+            }
+        }
+    }
+
+    return feeds
+}
+
+fn main() -> Result<()> {
     color_eyre::install()?;
 
     // MARK: load feeds
@@ -61,24 +83,8 @@ async fn main() -> Result<()> {
         .progress_chars("#>-"),
     );
 
-    let mut handles: Vec<JoinHandle<Result<Feed, anyhow::Error>>> = Vec::new();
-    for feed in feed_files {
-        let bar2 = bar.clone();
-        let handle = tokio::spawn(async move { fetch(feed, bar2).await });
-        handles.push(handle);
-    }
-
-    let mut feeds = Vec::with_capacity(handles.len());
-    for handle in handles {
-        let result = handle.await;
-        match result {
-            Ok(r) => feeds.push(r.unwrap()),
-            Err(_) => {
-                println!("! failed to fetch feed");
-                continue;
-            }
-        }
-    }
+    let bar2 = bar.clone();
+    let feeds = tokio::runtime::Runtime::new()?.block_on(fetch_feeds(feed_files, bar2));
 
     bar.finish();
 
