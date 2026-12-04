@@ -55,7 +55,7 @@ async fn fetch_feeds(feed_files: Vec<Outline>, bar: ProgressBar) -> Vec<Feed> {
         }
     }
 
-    return feeds
+    feeds
 }
 
 fn main() -> Result<()> {
